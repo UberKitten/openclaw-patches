@@ -149,7 +149,7 @@ stall_block = (
     "      let stallAbortRef: (() => void) | undefined;\n"
     "      {\n"
     "        const inner = activeSession.agent.streamFn;\n"
-    "        const instrumentStream = (stream: ReturnType<typeof streamSimple>) => {\n"
+    "        const instrumentStream = (stream: Awaited<ReturnType<typeof inner>>) => {\n"
     "          let stallTimer: NodeJS.Timeout | undefined;\n"
     "          const resetStallTimer = () => {\n"
     "            if (stallTimer) {\n"
