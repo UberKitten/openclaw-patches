@@ -120,10 +120,10 @@ if 'import fsSync from "node:fs"; /* nyan-patch */' not in content:
         anchor + '\nimport fsSync from "node:fs"; /* nyan-patch */'
     )
 
-# Step 2: Add logger before runEmbeddedAttempt call
-anchor = "          const attempt = await runEmbeddedAttempt({"
+# Step 2: Add logger before runEmbeddedAttemptWithBackend call
+anchor = "          const attempt = await runEmbeddedAttemptWithBackend({"
 if anchor not in content:
-    print("❌ copilot-request-logger: runEmbeddedAttempt anchor not found")
+    print("❌ copilot-request-logger: runEmbeddedAttemptWithBackend anchor not found")
     sys.exit(1)
 
 logger_block = """          /* nyan-patch: copilot-request-logger */

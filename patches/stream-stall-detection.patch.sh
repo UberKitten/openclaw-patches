@@ -78,14 +78,16 @@ with open(file_path, 'r') as f:
 # Block 1: the stall instrumentation. Marker header makes the block
 # unambiguous for removal.
 block1_start = "      /* nyan-patch: stream-stall-detection */\n"
-block1_end_marker = "      }\n\n      try {\n        const prior = await sanitizeSessionHistory({"
+# The resume marker is the first line of pre-existing source that follows
+# our patch body. The patch body ends with `      }\n\n` (its own close +
+# blank line) which we also need to delete, so anchor j on the `try` line.
+block1_end_marker = "      try {\n        const prior = await sanitizeSessionHistory({"
 if block1_start not in content:
     print("⚠️  stream-stall-detection: block 1 marker not found for revert")
     sys.exit(1)
 i = content.index(block1_start)
 j = content.index(block1_end_marker, i)
-# block1_end_marker starts with the first pre-existing line we want to keep,
-# so remove [i, j) — everything from the nyan-patch header up to (not including) that line.
+# Remove [i, j): nyan-patch header, patch body, patch body's close `}\n\n`.
 content = content[:i] + content[j:]
 
 # Block 2: the two-line wire-up.
@@ -202,12 +204,14 @@ stall_block = (
 content = content.replace(anchor1, stall_block)
 
 # Anchor 2: wire-up stallAbortRef → abortRun(true), inserted right after
-# the abortRun definition's closing `};` and before `const abortable`.
+# the abortRun definition's closing `};`. v2026.4.15 added an
+# `idleTimeoutTrigger = (error) => { ... };` block between abortRun and
+# abortable, so we anchor on the line that follows abortRun's close.
 anchor2 = (
     "        abortCompaction();\n"
     "        void activeSession.abort();\n"
     "      };\n"
-    "      const abortable = <T>(promise: Promise<T>): Promise<T> => {"
+    "      idleTimeoutTrigger = (error) => {"
 )
 if anchor2 not in content:
     print("❌ stream-stall-detection: anchor2 not found (abortRun/abortable layout changed?)")
@@ -222,7 +226,7 @@ wire_up = (
     "      };\n"
     "      /* nyan-patch: stream-stall-detection wire-up */\n"
     "      stallAbortRef = () => abortRun(true);\n"
-    "      const abortable = <T>(promise: Promise<T>): Promise<T> => {"
+    "      idleTimeoutTrigger = (error) => {"
 )
 content = content.replace(anchor2, wire_up)
 
